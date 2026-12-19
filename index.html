@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi Pulpería</title>
+<style>
+body{font-family:sans-serif;background:#f2f2f2;margin:0;padding:12px}
+h1{text-align:center;color:#0a7a42}.card{background:#fff;padding:12px;border-radius:12px;margin-bottom:12px}
+input,button{width:100%;padding:10px;margin:5px 0;border-radius:8px;border:1px solid #ddd;font-size:16px;box-sizing:border-box}
+button{background:#0a7a42;color:#fff;border:0;font-weight:bold}button.sec{background:#333}
+.alerta{background:#ffe0e0;color:#b00;padding:8px;border-radius:8px}.prod{border-bottom:1px solid #eee;padding:8px 0}
+.flex{display:flex;gap:8px}.flex button{flex:1}
+</style></head><body>
+<h1>🛒 MI PULPERÍA</h1>
+<div class="card"><b>📊 HOY</b><div id="resumen"></div><div id="alertas"></div></div>
+<div class="card"><b>➕ AGREGAR PRODUCTO</b>
+<input id="nombre" placeholder="Nombre Ej: Arroz">
+<input id="codigo" placeholder="Código de barra o QR">
+<input id="costo" type="number" placeholder="Costo Ej: 18">
+<input id="precio" type="number" placeholder="Precio venta Ej: 22">
+<input id="stock" type="number" placeholder="Cantidad Ej: 20">
+<button onclick="agregar()">Guardar en Inventario</button></div>
+<div class="card"><b>📦 INVENTARIO</b><div id="lista"></div></div>
+<div class="card"><b>💳 FIADO</b>
+<input id="cliente" placeholder="Cliente Ej: Don Juan">
+<input id="montoFiado" type="number" placeholder="Monto Ej: 500">
+<button onclick="agregarFiado()">Guardar Fiado</button><div id="listaFiado"></div></div>
+<div class="card"><b>🧾 COBRAR</b><div id="carrito"></div>
+<button onclick="cobrar()">COBRAR</button>
+<button class="sec" onclick="window.print()">IMPRIMIR RECIBO</button></div>
+<script>
+let prod=JSON.parse(localStorage.getItem('prod')||'[]');
+let fiado=JSON.parse(localStorage.getItem('fiado')||'[]');
+let ventas=+localStorage.getItem('ventas')||0;
+let gan=+localStorage.getItem('gan')||0;
+let carrito=[];
+function guardar(){localStorage.setItem('prod',JSON.stringify(prod));localStorage.setItem('fiado',JSON.stringify(fiado));localStorage.setItem('ventas',ventas);localStorage.setItem('gan',gan);mostrar();}
+function agregar(){let p={nombre:nombre.value,codigo:codigo.value||'SIN-CODIGO',costo:+costo.value,precio:+precio.value,stock:+stock.value,inicial:+stock.value};if(!p.nombre||!p.precio)return alert('Pon nombre y precio');let ex=prod.find(x=>x.codigo==p.codigo&&p.codigo!='SIN-CODIGO');if(ex){ex.stock+=p.stock;ex.costo=p.costo;ex.precio=p.precio;}else prod.push(p);nombre.value=codigo.value=costo.value=precio.value=stock.value='';guardar();}
+function vender(i){if(prod[i].stock<=0)return alert('Sin stock');prod[i].stock--;carrito.push(prod[i]);guardar();}
+function agregarFiado(){if(!cliente.value||!montoFiado.value)return alert('Pon cliente y monto');fiado.push({n:cliente.value,m:+montoFiado.value});cliente.value=montoFiado.value='';guardar();}
+function cobrar(){if(!carrito.length)return alert('Carrito vacío');let t=carrito.reduce((a,b)=>a+b.precio,0);gan+=carrito.reduce((a,b)=>a+b.precio-b.costo,0);ventas+=t;carrito=[];guardar();alert('Cobrado L'+t);}
+function mostrar(){
+resumen.innerHTML='Ventas: L'+ventas+' | Ganancia: L'+gan;
+lista.innerHTML=prod.map((p,i)=>{let pc=p.inicial?p.stock/p.inicial*100:100;return '<div class="prod"><b>'+p.nombre+'</b> '+p.codigo+'<br>Costo L'+p.costo+' | Venta L'+p.precio+' | Stock '+p.stock+(pc<=15?'<div class="alerta">⚠️ STOCK BAJO '+pc.toFixed(0)+'%</div>':'')+'<div class="flex"><button onclick="vender('+i+')">VENDER 1</button><button class="sec" onclick="prod.splice('+i+',1);guardar()">Eliminar</button></div></div>'}).join('')||'Sin productos';
+listaFiado.innerHTML=fiado.map((f,i)=>'<div class="prod">'+f.n+' debe <b>L'+f.m+'</b><button onclick="fiado.splice('+i+',1);guardar()">Ya Pagó</button></div>').join('')||'Sin fiados';
+carrito.innerHTML=carrito.length?carrito.map(c=>c.nombre+' L'+c.precio).join('<br>')+'<br><b>Total L'+carrito.reduce((a,b)=>a+b.precio,0)+'</b>':'Carrito vacío';
+alertas.innerHTML=prod.filter(p=>p.inicial&&p.stock/p.inicial*100<=15).map(p=>'⚠️ '+p.nombre+' al 15% o menos<br>').join('');
+}
+mostrar();
+</script></body></html>
